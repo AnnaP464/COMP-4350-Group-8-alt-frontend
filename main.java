@@ -28,11 +28,9 @@ public class main {
     
     private static JTextField emailInput;
     private static JPasswordField passInput;
-    private static JTextField portInput;
     
     private static JLabel emailLbl;
     private static JLabel passLbl;
-    private static JLabel portLbl;
     
     private static JButton loginBtn;
     private static JButton exitBtn;    
@@ -40,9 +38,6 @@ public class main {
     private static final int margin = 20;
     private static Toolkit toolkit = Toolkit.getDefaultToolkit();
     private static Dimension screenSize = toolkit.getScreenSize();
-    
-    private static final String urlStr = "localhost";
-    
     public static void main(String[] args) {
         setup();
         menu.setVisible(true);
@@ -51,7 +46,6 @@ public class main {
     private static boolean checkInputs(){
         String email = emailInput.getText();
         String password = passInput.getText();
-        String port = portInput.getText();
         
         if(email == null || email.equals("")){
             infoBox("Please enter an email");
@@ -72,32 +66,17 @@ public class main {
             infoBox("Password must be at least 8 characters long");
             return false;
         }
-        
-        if(port == null || port.equals("")){
-            infoBox("Please enter a port");
-            return false;
-        }
-        
-        try{
-            if(Integer.parseInt(port) < 0 || Integer.parseInt(port) > 65535){
-                infoBox("Valid Ports range from 0 to 65535");
-                return false;
-            }   
-        }catch (NumberFormatException e){
-            infoBox("Please enter a valid port");
-            return false;
-        }
+
         return true;
     }
     
     private static void login(){
         String email = emailInput.getText();
         String password = passInput.getText();
-        String port = portInput.getText();
         int responseCode = -1;
         
         try{
-            URL url = new URL("http://" + urlStr + ":" + port + "/v1/auth/login");
+            URL url = new URL("http://localhost:4000/v1/auth/login");
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             connection.setRequestMethod("POST");
             connection.setDoOutput(true);
@@ -106,7 +85,8 @@ public class main {
             String jsonBody = String.format("""
                 {
                     "email": "%s",
-                    "password": "%s"
+                    "password": "%s",
+                    "role": "Organizer"
                 }
             """, email, password);
             
@@ -114,7 +94,6 @@ public class main {
                 byte[] input = jsonBody.getBytes(StandardCharsets.UTF_8);
                 os.write(input);
             }
-            
             
             // ---- Read response ----
             responseCode = connection.getResponseCode();
@@ -130,23 +109,28 @@ public class main {
                     response.append(line.trim());
                 }
             }
+
+            System.out.println("test");
+            System.out.println(response.toString());
+            System.out.println("test");
             
             JSONObject jsonResponse = new JSONObject(response.toString());
             JSONObject user = jsonResponse.getJSONObject("user");
             userBox("Username: " + user.getString("username") + "\n" + 
                     "Email: " + user.getString("email") + "\n" +
                     "Role: " + user.getString("role") + "\n");
-
+                    
             connection.disconnect();
-
             
         } catch (MalformedURLException e){
             infoBox("The URL is not valid, try a diffirent URL...");
         } catch (IOException e){
             if(responseCode == -1){
-                infoBox("URL: " + "http://" + urlStr + ":" + port + " is not listening, try a diffirent URL...");
-            }else if (responseCode == 500){
+                infoBox("URL: " + "http://localhost:4000 is not listening, try a diffirent URL...");
+            } else if (responseCode == 500){
                 infoBox("Reponse Code: 500 - Internal Server Error");
+            } else {
+              System.out.println(e.toString());
             }
         }
     }
@@ -191,7 +175,7 @@ public class main {
     
     private static void intilizingComponents(){
         menu = new JFrame();
-        menu.setSize(500, 300);
+        menu.setSize(500, 250);
         menu.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         menu.setLayout(null);
         menu.setLocationRelativeTo(null);
@@ -204,11 +188,7 @@ public class main {
         passInput = new JPasswordField();
         passInput.setSize(300, 40);
         passInput.setLocation((menu.getWidth()/2) - (passInput.getWidth()/2), emailInput.getY() + emailInput.getHeight() + margin);
-        
-        portInput = new JTextField();
-        portInput.setSize(300, 40);
-        portInput.setLocation((menu.getWidth()/2) - (portInput.getWidth()/2), passInput.getY() + passInput.getHeight() + margin);
-        
+
         emailLbl = new JLabel();
         emailLbl.setText("Email:");
         emailLbl.setSize(50, 40);
@@ -219,27 +199,20 @@ public class main {
         passLbl.setSize(70, 40);
         passLbl.setLocation(passInput.getX() - passLbl.getWidth() - margin, passInput.getY());
         
-        portLbl = new JLabel();
-        portLbl.setText("Port:");
-        portLbl.setSize(50, 40);
-        portLbl.setLocation(portInput.getX() - portLbl.getWidth() - margin, portInput.getY());
-        
         exitBtn = new JButton();
         exitBtn.setText("Exit");
         exitBtn.setSize(140, 40);
-        exitBtn.setLocation(portInput.getX(), portInput.getY() + portInput.getHeight() + margin);
+        exitBtn.setLocation(passInput.getX(), passInput.getY() + passInput.getHeight() + margin);
         
         loginBtn = new JButton();
         loginBtn.setText("Login");
         loginBtn.setSize(140, 40);
-        loginBtn.setLocation(portInput.getX() + loginBtn.getWidth() + margin, exitBtn.getY());
+        loginBtn.setLocation(passInput.getX() + loginBtn.getWidth() + margin, exitBtn.getY());
         
         menu.add(passInput);  
-        menu.add(emailInput); 
-        menu.add(portInput);
+        menu.add(emailInput);
         menu.add(emailLbl);
         menu.add(passLbl);
-        menu.add(portLbl);
         menu.add(exitBtn);
         menu.add(loginBtn);
     }
